@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import dynamic from 'next/dynamic'
@@ -19,10 +19,14 @@ export default function DecouvrirPage() {
   const [viewMode, setViewMode] = useState('carte')
   const [selectedPro, setSelectedPro] = useState(null)
 
+  useEffect(() => {
+    window.__setJamalyPro = setSelectedPro
+    return () => { delete window.__setJamalyPro }
+  }, [setSelectedPro])
+
   return (
     <div className="flex flex-col h-screen bg-cream">
 
-      {/* Header */}
       <header className="flex-shrink-0 bg-cream/95 backdrop-blur-sm border-b border-border z-20">
         <div className="flex items-center justify-between px-4 h-14">
           <span className="font-display text-dark font-semibold text-lg">Jamaly</span>
@@ -33,7 +37,6 @@ export default function DecouvrirPage() {
           </button>
         </div>
 
-        {/* Filtres */}
         <div className="flex items-center gap-2 px-4 pb-3 overflow-x-auto" style={{scrollbarWidth:'none'}}>
           {['Géographie', 'Spécialité', 'Disponible le', 'Notes'].map(f => (
             <button key={f} className="flex items-center gap-1 px-3 py-1.5 bg-white border border-border rounded-full text-xs text-muted whitespace-nowrap flex-shrink-0">
@@ -45,101 +48,67 @@ export default function DecouvrirPage() {
           ))}
         </div>
 
-        {/* Toggle Carte / Liste */}
         <div className="flex mx-4 mb-3 bg-soft rounded-xl p-1 gap-1">
           <button onClick={() => setViewMode('carte')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
               viewMode === 'carte' ? 'bg-primary text-white shadow-btn' : 'text-muted'
             }`}>
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
-            </svg>
-            Carte
+            🗺️ Carte
           </button>
           <button onClick={() => setViewMode('liste')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-all ${
               viewMode === 'liste' ? 'bg-primary text-white shadow-btn' : 'text-muted'
             }`}>
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
-            </svg>
-            Liste
+            ☰ Liste
           </button>
         </div>
       </header>
 
-      {/* Contenu */}
       <div className="flex-1 relative overflow-hidden">
 
-        {/* VUE CARTE */}
         {viewMode === 'carte' && (
           <div className="absolute inset-0">
-            <MapView onSelectPro={setSelectedPro} selectedPro={selectedPro} />
+            <MapView />
 
-            {/* Card pro sélectionnée */}
             {selectedPro && (
-              <div className="absolute bottom-20 left-4 right-4 bg-white rounded-2xl shadow-card-hover p-4 z-10">
-                <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-xl overflow-hidden relative flex-shrink-0">
-                    <Image src={selectedPro.image} alt={selectedPro.name} fill className="object-cover"/>
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-1 mb-0.5">
-                      <span className="font-semibold text-dark text-sm">{selectedPro.name}</span>
-                      <svg className="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                      </svg>
-                    </div>
-                    <div className="text-xs text-muted">{selectedPro.specialty} · {selectedPro.district}</div>
-                    <div className="flex items-center gap-1 mt-1">
-                      <svg className="w-3 h-3 fill-amber-400 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                      </svg>
-                      <span className="text-xs font-medium text-dark">{selectedPro.rating}</span>
-                    </div>
-                  </div>
-                  <Link href={`/pro/${selectedPro.id}`}
-                    className="bg-primary text-white text-xs font-semibold px-4 py-2 rounded-full shadow-btn">
-                    Voir profil
-                  </Link>
-                </div>
+              <div className="absolute bottom-20 left-4 right-4 bg-white rounded-2xl p-4 border border-border" style={{zIndex: 1000, boxShadow: '0 8px 32px rgba(0,0,0,.15)'}}>
                 <button onClick={() => setSelectedPro(null)}
-                  className="absolute top-3 right-3 p-1 rounded-full hover:bg-soft">
-                  <svg className="w-4 h-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  className="absolute top-3 right-3 p-1.5 rounded-full bg-soft">
+                  <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/>
                   </svg>
                 </button>
+                <div className="flex items-center gap-3 mb-3">
+                  <img src={selectedPro.image} alt={selectedPro.name}
+                    className="w-14 h-14 rounded-xl object-cover flex-shrink-0"/>
+                  <div className="flex-1">
+                    <div className="font-bold text-dark text-sm mb-0.5">{selectedPro.name}</div>
+                    <div className="text-xs text-muted">{selectedPro.specialty} · {selectedPro.district}</div>
+                    <div className="text-xs text-muted">⭐ {selectedPro.rating} ({selectedPro.reviews} avis)</div>
+                  </div>
+                </div>
+                <Link href={`/pro/${selectedPro.id}`}
+                  className="flex items-center justify-center w-full bg-primary text-white font-semibold py-2.5 rounded-full text-sm">
+                  Voir le profil →
+                </Link>
               </div>
             )}
           </div>
         )}
 
-        {/* VUE LISTE */}
         {viewMode === 'liste' && (
           <div className="overflow-y-auto h-full px-4 py-4 pb-24 space-y-3">
             {PROS_LIST.map(pro => (
               <Link key={pro.id} href={`/pro/${pro.id}`}
-                className="flex items-center gap-3 bg-white rounded-xl p-4 shadow-card hover:shadow-card-hover transition-all">
-                <div className="w-16 h-16 rounded-xl overflow-hidden relative flex-shrink-0">
-                  <Image src={pro.image} alt={pro.name} fill className="object-cover"/>
-                </div>
+                className="flex items-center gap-3 bg-white rounded-xl p-4 shadow-card">
+                <img src={pro.image} alt={pro.name} className="w-14 h-14 rounded-xl object-cover flex-shrink-0"/>
                 <div className="flex-1">
                   <div className="flex items-center gap-1 mb-0.5">
                     <span className="font-semibold text-dark text-sm">{pro.name}</span>
-                    {pro.verified && (
-                      <svg className="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                      </svg>
-                    )}
+                    {pro.verified && <span className="text-primary text-xs">✓</span>}
                   </div>
-                  <div className="text-xs text-muted mb-1">{pro.specialty} · {pro.district}, {pro.city}</div>
-                  <div className="flex items-center gap-1">
-                    <svg className="w-3 h-3 fill-amber-400 text-amber-400" viewBox="0 0 20 20" fill="currentColor">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                    </svg>
-                    <span className="text-xs font-medium text-dark">{pro.rating}</span>
-                    <span className="text-xs text-muted">({pro.reviews} avis)</span>
-                  </div>
+                  <div className="text-xs text-muted mb-1">{pro.specialty} · {pro.district}</div>
+                  <div className="text-xs text-muted">⭐ {pro.rating} ({pro.reviews} avis)</div>
                 </div>
                 <svg className="w-4 h-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7"/>
